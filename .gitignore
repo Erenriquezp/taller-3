@@ -1,0 +1,36 @@
+# Material con derechos de autor, personal o ya integrado (solo local)
+fuentes/
+_archivo/
+inbox/
+
+# Índice personal, sílabo y configuración del asistente (solo local)
+INDICE.md
+syllabus.md
+CLAUDE.md
+
+# Modelos de IA (pesados; se descargan de Hugging Face)
+*.onnx
+practicas/taller3/modelos/
+
+# Gradle / IDE
+.gradle/
+build/
+out/
+.idea/
+*.iml
+.kotlin/
+
+# Secretos
+.env
+*.env
+
+# Claude Code (local)
+.claude/settings.local.json
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+INDICE.md
+syllabus.md

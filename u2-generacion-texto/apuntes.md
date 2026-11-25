@@ -31,6 +31,8 @@ OpenAiChatModel.chat("¿qué es…?") ──POST /chat/completions──▶ {"mo
 | Streaming | `StreamingChatModel` + `StreamingChatResponseHandler` | `.stream().content()` → `Flux<String>` |
 | Memoria | `MessageWindowChatMemory` en `AiServices.builder().chatMemory(…)` | `MessageChatMemoryAdvisor` + `MessageWindowChatMemory` |
 | Vector store | `EmbeddingStore` (`InMemoryEmbeddingStore`) | `VectorStore` (Qdrant, pgvector, …) |
+| Tools (U4 §1) | `@Tool` + `AiServices.builder().tools(obj)` | `@Tool` + `.defaultTools(obj)` / `.tools(obj)` |
+| Configuración del modelo | Builder en código (`baseUrl`, `apiKey`, `modelName`) | `application.yml` (`spring.ai.openai.*`) + autoconfiguración (§6) |
 
 **En Java** [práctica]:
 ```java
@@ -178,3 +180,73 @@ public class MyStreamingChatResponseHandler implements StreamingChatResponseHand
 **Leer en el libro.** Walls-AI 3.5 *Working with response metadata*.
 
 **Preguntas de repaso.** 5.1
+
+---
+
+## 6. Spring AI: primera aplicación (ChatClient + REST)  [clase] [práctica 04.spring-ai] [libro: Walls-AI, cap. 1.1–1.2]
+**Resumen.** Spring AI es, en el fondo, una **abstracción de cliente** sobre los proveedores de LLM, integrada con Spring Boot: un *starter* trae las dependencias y la **autoconfiguración** crea un `ChatClient.Builder` listo para inyectar. La práctica expone `GET /chat?message=…` y reenvía el mensaje al modelo con `chatClient.prompt().user(message).call().content()`. El proveedor y el modelo se eligen solo en `application.yml`: el código no cambia.
+
+**Conceptos clave.** Spring Boot starter · autoconfiguración · BOM · `ChatClient.Builder` · fluent API · `application.yml` · API compatible con OpenAI · modelos locales (Ollama, llama.cpp) · no determinismo
+
+**Explicación.**
+```
+curl localhost:8090/chat?message=hola
+   │
+   ▼
+ChatController (@RestController) ── ChatClient ── autoconfig. spring-ai-starter-model-openai
+                                                     │  lee spring.ai.openai.* de application.yml
+                                                     ▼
+                                   POST {base-url}/chat/completions  → Groq (openai/gpt-oss-120b)
+```
+- **Build** [práctica + libro 1.1.1]: plugin de Spring Boot, `spring-ai-starter-model-openai` y el **BOM** `spring-ai-bom`, que fija una versión coherente para todos los módulos de Spring AI (por eso los starters van sin versión).
+- **`ChatClient`** [libro 1.1.2]: se inyecta el `ChatClient.Builder` (creado por la autoconfiguración) y se llama a `build()`. Flujo fluido: `prompt()` empieza a definir el prompt; `user(…)` agrega un mensaje con rol user (`system(…)` para el rol system, §2); `call()` cierra la definición; `content()` envía y devuelve el texto. `entity(…)` en lugar de `content()` da salida estructurada (§3) y `stream()` en lugar de `call()`, streaming (§4).
+- **Configuración** [práctica]: `server.port: 8090` y, bajo `spring.ai.openai`: `base-url`, `api-key` y `chat.model`.
+  > ⚠️ **Errores corregidos en el `application.yml` de clase**: (1) `api-key: $(OPENAI_API_KEY)` no es sintaxis de Spring: el placeholder es `${VAR}`; con `$(…)` se enviaba literalmente ese texto como key. (2) Apuntaba a `https://api.openai.com/v1/` con el modelo `openai/gpt-oss-120b`, que es un identificador de **Groq**. Ahora usa Groq, como 03.langchain4j: `base-url: https://api.groq.com/openai/v1` y `api-key: ${GROQ_API_KEY}`.
+- **API key** [libro 1.1.2]: nunca en el archivo versionado. Walls propone la variable `SPRING_AI_OPENAI_API_KEY`, que Spring Boot asocia a `spring.ai.openai.api-key` (*relaxed binding*); la práctica usa `${GROQ_API_KEY}` dentro del YAML. Ambas formas funcionan.
+- **Versiones: libro frente a clase** [verificado en los jars de la práctica]:
+  | | Walls-AI (libro) | Clase (04.spring-ai) |
+  |---|---|---|
+  | Spring Boot / Spring AI | 3.5.5 / 1.0.3 | 4.2.0 / **2.1.0-M1** (milestone, no estable) |
+  | Starter web | `spring-boot-starter-web` | `spring-boot-starter-webmvc` |
+  | Propiedad del modelo | `spring.ai.openai.chat.options.model` | `spring.ai.openai.chat.model` |
+  | `base-url` | sin `/v1` (Spring AI añade `/v1/chat/completions`) | **con `/v1`**: el módulo usa el SDK oficial de OpenAI (`com.openai:openai-java`), que solo añade `/chat/completions` |
+  > ⚠️ En Spring AI 2.x, `chat.options.model` sigue existiendo pero está marcada como **deprecada** (reemplazo: `chat.model`). Si copias configuración del libro, revisa estas propiedades.
+- **API compatible con OpenAI** [libro 1.2, recuadro]: Groq, Gemini, vLLM, LiteLLM y Ollama exponen APIs casi compatibles con la de OpenAI, así que el starter de OpenAI sirve para todos cambiando `base-url`, key y modelo. Es lo mismo que hace `OpenAiChatModel` en LangChain4j (§1).
+- **Modelos locales** [clase + libro 1.2.2]:
+  - **llama.cpp** [clase]: su servidor HTTP (`llama-server`) expone una API compatible con OpenAI, así que se integra igual, apuntando `base-url` al servidor local [complemento: según la documentación de llama.cpp, escucha por defecto en el puerto 8080 y sirve `/v1/chat/completions`; verificar con la versión instalada]. Si ambos usan 8080 chocan con el puerto por defecto de Spring Boot: en la práctica la app va en 8090.
+  - **Ollama** [libro]: tiene su propio starter (`spring-ai-starter-model-ollama`), no requiere API key y descarga modelos con `ollama pull gemma:2b`. El rendimiento depende del tamaño del modelo y del hardware.
+  - Ventajas: gratis, sin enviar datos a terceros. Costo: hardware y calidad menor en modelos pequeños (ver §3, structured output con modelos pequeños).
+- **Cómo elegir modelo** [libro 1.2]: precio (por tokens), context window, datos y fecha de entrenamiento, y capacidades (streaming, tools, U4 §1). Con Spring AI, cambiar de proveedor solo cambia el starter y la configuración.
+- **No determinismo y pruebas** [libro 1.1.3–1.1.4]: la misma pregunta da respuestas distintas, así que no se puede hacer `assertEquals` sobre la respuesta del LLM. Walls prueba el servicio con **WireMock**: simula la API de OpenAI con un JSON fijo (`content: "Paris"`) y apunta `spring.ai.openai.base-url` al mock. Para evaluar respuestas reales: cap. 2 (evaluators).
+- **GET con query param frente a POST con JSON** [complemento]: la práctica usa `GET /chat?message=` (fácil de probar en el navegador); el libro usa `POST /ask` con `{"question": "…"}` y devuelve un record `Answer`. Para prompts largos, POST evita los límites de la URL y la codificación de caracteres.
+- **`static void main` sin `public`** [complemento]: Java 25 permite métodos `main` no públicos y sin `String[]` (JEP 512). `SpringMain` arranca bien con `./gradlew bootRun` (verificado).
+
+**En Java** [práctica]:
+```java
+@RestController
+public class ChatController {
+    final ChatClient chatClient;
+    public ChatController(ChatClient.Builder builder) {   // inyectado por la autoconfiguración
+        this.chatClient = builder.build();
+    }
+
+    @GetMapping(path = "/chat")
+    public String chat(@RequestParam String message) {
+        return chatClient.prompt().user(message).call().content();
+    }
+}
+```
+```yaml
+spring:
+  ai:
+    openai:
+      base-url: https://api.groq.com/openai/v1
+      api-key: ${GROQ_API_KEY}
+      chat:
+        model: openai/gpt-oss-120b
+```
+Ejecutar: `GROQ_API_KEY=… ./gradlew :04.spring-ai:bootRun` y `curl "localhost:8090/chat?message=hola"`.
+
+**Leer en el libro.** Walls-AI 1.1 (proyecto, `ChatClient`, API key, test con WireMock) · 1.2 (elegir modelo, OpenAI/Azure, Ollama) · Walls-Spring 6e cap. 1 (Spring Boot) y cap. 7 (REST) si hace falta.
+
+**Preguntas de repaso.** 6.1 · 6.2 · 6.3 · 6.4

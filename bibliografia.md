@@ -6,7 +6,7 @@ Estado: ⬜ sin leer · 🟨 en curso · ✅ leído · 🔁 repasado. "p." = pá
 | Abrev. | Libro | Rol |
 |---|---|---|
 | **Raschka** | *Build a LLM (From Scratch)*, Manning 2025 | Teoría U1 (+ decodificación U2). Código en Python/PyTorch |
-| **Walls-AI** | *Spring AI in Action*, Manning 2026 | Eje de U2–U4; su orden coincide con el sílabo. Las prácticas usan LangChain4j: equivalencias en u2 §1 |
+| **Walls-AI** | *Spring AI in Action*, Manning 2026 | Eje de U2–U4; su orden coincide con el sílabo. Prácticas en LangChain4j (equivalencias en u2 §1) y Spring AI (04.spring-ai). ⚠️ El libro usa Spring AI 1.0.3; la clase, 2.1.0-M1: diferencias en u2 §6 |
 | **LangChain** | Auffarth y Kuligin, *GenAI with LangChain* 2e, Packt 2025 | Complemento conceptual (código en Python) |
 | **Quarkus** | Štefanko y Martiška, *Quarkus in Action*, Manning 2025 | Apoyo Java/backend; no trata IA generativa |
 | **Walls-Spring** | *Spring in Action* 6e, Manning 2022 | Apoyo Spring Boot para las prácticas |
@@ -23,7 +23,7 @@ Estado: ⬜ sin leer · 🟨 en curso · ✅ leído · 🔁 repasado. "p." = pá
 | Raschka | cap. 3 Attention (3.1 problema de secuencias largas/RNN · 3.3 self-attention · 3.5 causal · 3.6 multi-head, p. 72–113) | Transformers (sem. 2); RA: Transformers vs RNN | ✅ |
 | Raschka | cap. 4 GPT desde cero (4.1–4.7, p. 114–149) | Bloque transformer, layer norm, GELU, shortcuts | ⬜ |
 | Raschka | 6.1 Categorías de fine-tuning · 7.1 Instruction fine-tuning | Fine-tuning (complemento, no está en el sílabo) | ⬜ |
-| Walls-AI | cap. 1 Getting started (1.1 Hello Spring AI · 1.2 Choosing a model, p. 23–41) | Sem. 1: entorno e interacción con APIs de LLMs | ⬜ |
+| Walls-AI | cap. 1 Getting started (1.1 Hello Spring AI · 1.2 Choosing a model, p. 23–41) | Sem. 1: entorno e interacción con APIs de LLMs; práctica 04.spring-ai (u2 §6) | ✅ |
 | LangChain | cap. 1 *The modern LLM landscape* (p. 27) | Panorama de LLMs | ⬜ |
 | LangChain | cap. 10 *Limitations of scaling* (p. 431) | RA: escalado y capacidades emergentes | ⬜ |
 
@@ -56,7 +56,7 @@ Estado: ⬜ sin leer · 🟨 en curso · ✅ leído · 🔁 repasado. "p." = pá
 ## U4 · Tools y MCP
 | Libro | Secciones | Tema del sílabo | Estado |
 |---|---|---|---|
-| Walls-AI | cap. 6 Tool-driven generation (6.1–6.3, p. 135–154) | Generación basada en herramientas (sem. 13) | ⬜ |
+| Walls-AI | cap. 6 Tool-driven generation (6.1–6.3, p. 135–154) | Generación basada en herramientas (sem. 13); u4 §1 | ✅ |
 | Walls-AI | 7.1 Introducing MCP (p. 156) | MCP introducción (sem. 14) | ⬜ |
 | Walls-AI | 7.2 MCP clients (p. 158) | Clientes MCP (sem. 15) | ⬜ |
 | Walls-AI | 7.3 Own MCP server · 7.4 HTTP+SSE transport · 7.5 Prompts and resources (p. 163–186) | Servidores MCP (sem. 16) | ⬜ |

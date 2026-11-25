@@ -1,0 +1,15 @@
+server:
+  port: 8090
+
+spring:
+  ai:
+    openai:
+      # Groq expone una API compatible con OpenAI (igual que en 03.langchain4j).
+      # En Spring AI 2.x el cliente es el SDK oficial de OpenAI: la URL base lleva /v1
+      # y el SDK le añade /chat/completions.
+      base-url: https://api.groq.com/openai/v1
+      # ${VAR} (no $(VAR)) lee la variable de entorno; la key nunca va en el repositorio.
+      api-key: ${GROQ_API_KEY}
+      chat:
+        # En Spring AI 2.x: spring.ai.openai.chat.model (chat.options.model quedó deprecado)
+        model: openai/gpt-oss-120b

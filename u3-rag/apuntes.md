@@ -1,95 +1,78 @@
 # U3 · Retrieval Augmented Generation (RAG)
 
+> §1 (sem. 9) entra en la **sumativa 1**. §2 (sem. 11) se adelantó en código; repasar después.
+
 ---
 
-## 1. Búsqueda semántica y embedding store  [práctica 02.embeddings] [libro: Walls-AI, cap. 4.1–4.2]
-**Resumen.** RAG = **recuperar** los fragmentos de documentos más parecidos a la pregunta y **meterlos en el prompt** (prompt stuffing selectivo, U2 §2). El "parecido" se mide comparando embeddings (U1 §15). Un **vector store** (o embedding store) guarda cada fragmento junto con su vector y responde consultas top-k por similitud.
+## 1. RAG y bases de datos vectoriales  [práctica 02.embeddings] [libro: Walls-AI, cap. 4.1–4.2] [libro: LangChain, cap. 4]
+**Resumen.** RAG = **recuperar** los fragmentos de documentos más parecidos a la pregunta y **meterlos en el prompt** (stuffing selectivo, U2 §3) para que el LLM responda basándose en ese contexto. El parecido se mide entre embeddings (U1 §5, §12). Una **BD vectorial** guarda cada fragmento con su vector y responde búsquedas top-k por similitud.
 
-**Conceptos clave.** RAG · búsqueda semántica · vector store · top-k · score · cosine distance · chunk · document loader
+**Conceptos clave.** RAG · indexación / consulta · chunk · embedding model · vector store · top-k · ANN · HNSW · score
 
 **Explicación.**
 ```mermaid
 flowchart LR
-  subgraph Ingesta["Ingesta (una vez)"]
-    D[Documentos] --> S[Splitter: chunks] --> E1[Embedding model] --> VS[(Vector store<br/>vector + texto + metadatos)]
+  subgraph Indexación["Indexación (una vez)"]
+    D[Documentos] --> S[Chunks] --> E1[Embedding model] --> VS[(Vector store<br/>vector + texto + metadatos)]
   end
   subgraph Consulta["Consulta (cada pregunta)"]
-    Q[Pregunta] --> E2[Embedding model] -->|vector de la pregunta| VS
-    VS -->|top-k chunks| P[Prompt = instrucciones + chunks + pregunta] --> LLM --> R[Respuesta]
+    Q[Pregunta] --> E2[mismo embedding model] --> VS
+    VS -->|top-k chunks| P[Prompt = instrucciones + chunks + pregunta] --> LLM
   end
 ```
-- **Las 5 piezas de Walls-AI 4.1**: (1) cargar y partir los documentos en chunks (p. ej. con un máximo de tokens); (2) calcular el embedding de cada chunk; (3) guardarlos en el vector store; (4) calcular el embedding de la pregunta y buscar los chunks más cercanos; (5) poner los top-k en el prompt.
-- **Por qué no basta con el stuffing de U2** [libro 4.1]: meter todos los documentos no cabe en la context window y encarece cada llamada. Además, la respuesta suele estar en una fracción pequeña del material.
-- **Búsqueda "a mano"** [práctica `BusquedaSemanticaMain`]: se calcula el coseno de la consulta con cada documento y se queda el máximo. Es una búsqueda **lineal, O(n)**. Un vector store real usa índices aproximados (ANN, p. ej. HNSW) para no recorrer todo [complemento].
-- **`InMemoryEmbeddingStore`** [práctica]: vector store de LangChain4j que vive en la RAM del proceso. Se pierde al terminar el programa y sirve para pruebas. Se reemplaza por una BD vectorial (Qdrant, pgvector, Chroma…) sin cambiar el resto del código, porque todas implementan `EmbeddingStore`. Walls-AI usa **Qdrant** en Docker.
-  - `add(id, embedding, TextSegment)`: guarda el vector **y** el texto original. El vector sirve para buscar y el texto es lo que se mete en el prompt.
-  - `EmbeddingSearchRequest.builder().queryEmbedding(…).maxResults(k).minScore(…)`: top-k con umbral opcional.
-- **Score ≠ coseno**: `InMemoryEmbeddingStore` devuelve `score = (coseno + 1) / 2` (`RelevanceScore.fromCosineSimilarity`), que va de 0 a 1. En la práctica, el coseno 0,9121 sale como score **0,9560**. Por eso `BusquedaSemanticaMain` y `InMemoryEmbeddingStoreMain` muestran números distintos para el mismo documento. Un `minScore` se expresa en esta escala.
-- **Cosine distance** [libro 4.2]: `1 − coseno`, rango [0, 2]. Algunos stores ordenan por distancia (menor = más parecido) en lugar de por similitud. Son tres escalas que conviene no confundir: similitud [−1, 1], score de LangChain4j [0, 1] y distancia [0, 2].
+- **Qué resuelve** [LangChain 4]: un LLM "a libro cerrado" alucina, tiene una fecha de corte, no puede citar fuentes y su context window no admite toda la base de conocimiento. RAG trae solo lo relevante, en el momento de la pregunta.
+- **Componentes** [LangChain 4]: *knowledge base* (almacenamiento) · *retriever* (encuentra lo relevante) · *augmenter* (arma el prompt con lo recuperado) · *generator* (el LLM). Dos pipelines: **indexación** (procesar, trocear, embeber y guardar) y **consulta** (embeber la pregunta, recuperar, generar).
+- **Mismo embedding model** para documentos y consultas: si no, los vectores no son comparables.
+- **Se guarda el texto junto al vector**: el vector sirve para buscar, pero al prompt va el **texto** (un vector no se convierte de vuelta en texto). Los metadatos (fuente, página) sirven para filtrar y citar.
+- **BD vectorial frente a BD tradicional** [LangChain 4]:
+  | | BD tradicional | BD vectorial |
+  |---|---|---|
+  | Búsqueda | Coincidencia exacta, rangos (`edad > 30`) | Similitud (coseno, euclídea, producto punto) |
+  | Índices | B-tree, hash | Vecinos más cercanos aproximados (**ANN**) |
+  Ejemplos: Qdrant (el de Walls, en Docker), pgvector, Chroma, Milvus, Pinecone. En la práctica, `InMemoryEmbeddingStore` vive en RAM y se pierde al terminar el programa.
+- **Índices** [LangChain 4]: comparar con todos los vectores (*brute force*) es O(N·d): exacto pero inviable con millones. Los índices ANN cambian algo de exactitud (**recall**) por velocidad:
+  | Índice | Idea | Nota |
+  |---|---|---|
+  | Brute force | Comparar con todos | 100 % recall; datasets pequeños |
+  | **HNSW** | Grafo por capas de vecinos navegables | Estándar en producción; búsqueda ~O(log N); más memoria |
+  | IVF | Agrupa en clusters y busca solo en los cercanos | Poca memoria |
+  | LSH | Hashes que mandan vectores parecidos al mismo bucket | Bueno con datos que cambian |
+  | PQ | Comprime los vectores (cuantización) | Muy poca memoria; se combina con IVF |
+- **Escalas de similitud** (no confundir): coseno [−1, 1]; distancia coseno [0, 2] (menor = mejor); el *score* de LangChain4j = (coseno + 1)/2 en [0, 1] (coseno 0,9121 → score 0,956). Un umbral (`minScore`) se fija en la escala que use el store.
+- **Cuándo RAG** [LangChain 4]: información actual o privada que el modelo no vio, conocimiento de dominio, respuestas verificables con fuente. Para tareas creativas o conversación general basta el LLM; con conocimiento estático y pequeño, prompt engineering o fine-tuning pueden ser más simples.
 
-**En Java** [práctica, resultados reales con e5 y prefijos]:
-```java
-InMemoryEmbeddingStore<TextSegment> store = new InMemoryEmbeddingStore<>();
-for (String doc : documentos)
-    store.add("doc" + (store.size() + 1), model.embed("passage: " + doc).content(), TextSegment.from(doc));
+**Leer en el libro.** Walls-AI 4.1 (fig. 4.1) y 4.2 · LangChain cap. 4 *Components of a RAG system*, *When to implement RAG*, *Vector stores*, *Vector indexing strategies*.
 
-var request = EmbeddingSearchRequest.builder()
-        .queryEmbedding(model.embed("query: programacion orientada a objetos").content())
-        .maxResults(2)                                        // top-k
-        .build();
-for (var m : store.search(request).matches())
-    System.out.printf("%.4f %s%n", m.score(), m.embedded().text());
-// 0.9560  Java es un lenguaje de programacion orientado a objetos   (coseno 0.9121)
-// 0.9205  Los embeddings representan texto como vectores            (coseno 0.8410)
-```
-
-**Leer en el libro.** Walls-AI 4.1 (fig. 4.1) y 4.2 · LangChain cap. 4 *Components of a RAG system* y *From embeddings to search*.
-
-**Preguntas de repaso.** 1.1 · 1.2 · 1.3 · 1.4
+**Preguntas de repaso.** 1.1 · 1.2 · 1.3 · 1.4 · 1.5
 
 ---
 
 ## 2. Memoria conversacional  [práctica 03.langchain4j] [libro: Walls-AI, cap. 5.1–5.3]
-**Resumen.** Los LLM son **stateless**: cada petición empieza de cero. Para conversar, la aplicación guarda los mensajes user y assistant en una **ChatMemory** y los **reenvía en cada petición**. La memoria tiene un límite (ventana) para no disparar el costo ni desbordar la context window.
+**Resumen.** La aplicación guarda los mensajes user y assistant en una **ChatMemory** y los reenvía en cada petición (U2 §4). En Spring AI la memoria se implementa como un **advisor**: un interceptor que modifica el prompt antes de enviarlo.
 
-**Conceptos clave.** stateless · ChatMemory · MessageWindowChatMemory · ventana de mensajes · eviction · conversation ID · advisor
+**Conceptos clave.** ChatMemory · MessageWindowChatMemory · eviction · advisor · conversation ID
 
 **Explicación.**
 ```
-Turno 1 envía:  [system] [user: "¿Qué es Java?"]
 Turno 2 envía:  [system] [user: "¿Qué es Java?"] [assistant: "Java es…"] [user: "¿Y quién lo creó?"]
-                         └───────────── historial desde la ChatMemory ─────────────┘
+                         └──────────── historial desde la ChatMemory ────────────┘
 ```
-- **Sin memoria**, "¿Y quién lo creó?" no tiene referente: el LLM no sabe a qué se refiere "lo" [libro 5.1, ejemplo "Is it ever orange?"].
-- **`MessageWindowChatMemory`** [práctica]: ventana deslizante de N mensajes. Si no hay espacio, desaloja el más antiguo.
-  - El **SystemMessage cuenta** dentro de los N, pero **nunca se desaloja**: se elimina siempre el mensaje siguiente al system.
-  - Si se desaloja un `AiMessage` que pedía tools, también se borran sus `ToolExecutionResultMessage` huérfanos (U4).
-  - Con `maxMessages(3)` (la práctica) caben system + 2 mensajes: al enviar la pregunta nueva solo queda la respuesta anterior, sin la pregunta que la originó, y el modelo "olvida" casi de inmediato. Sirve para **ver** la eviction; para conversar, usar ~10–20.
-- **Coste creciente** [libro 5.2.2 + práctica]: cada turno reenvía el historial, así que los tokens de entrada crecen. `Result<String>.tokenUsage()` lo muestra en la práctica.
-- **Spring AI** [libro 5.1–5.2]: la memoria se implementa como **advisor**, un interceptor que modifica el prompt antes de enviarlo:
+- **`MessageWindowChatMemory`**: ventana de los N mensajes más recientes (Spring AI: 20 por defecto). El system cuenta dentro de los N pero **nunca se desaloja**. Con `maxMessages(3)` (la práctica) solo quedan system + 2 mensajes y el modelo "olvida" enseguida.
+- **Advisors de Spring AI** [libro 5.1–5.2]:
   | Advisor | Cómo mete el historial |
   |---|---|
-  | `MessageChatMemoryAdvisor` | Como mensajes user/assistant separados (igual que LangChain4j) |
-  | `PromptChatMemoryAdvisor` | Como texto dentro del mensaje system (sección MEMORY), para modelos sin roles |
-  | `VectorStoreChatMemoryAdvisor` | Guarda el historial en un vector store y recupera solo los fragmentos parecidos a la pregunta (RAG sobre la conversación) |
-  Por defecto, `MessageWindowChatMemory` usa un `ChatMemoryRepository` en memoria (un `Map`), que **no sobrevive a un reinicio** → memoria persistente en la sem. 12.
-  Por defecto, la ventana es de los 20 mensajes más recientes [libro 5.2.3]; se cambia con `maxMessages(…)` al definir el bean `ChatMemory`.
-- **Conversation ID** [libro 5.3]: con varios usuarios, cada conversación necesita su propia memoria. Spring AI la indexa con `CONVERSATION_ID` (por defecto `"default"`). En LangChain4j, el equivalente es `chatMemoryProvider(id -> …)` más un parámetro `@MemoryId` [complemento].
+  | `MessageChatMemoryAdvisor` | Como mensajes user/assistant separados |
+  | `PromptChatMemoryAdvisor` | Como texto en el mensaje system (modelos sin roles) |
+  | `VectorStoreChatMemoryAdvisor` | Recupera de un vector store solo los fragmentos del historial parecidos a la pregunta |
+- Por defecto el repositorio de memoria está en RAM y **no sobrevive a un reinicio** → memoria persistente (sem. 12).
+- **Conversation ID** [libro 5.3]: cada usuario o conversación tiene su propia memoria (Spring AI: `CONVERSATION_ID`, por defecto `"default"`; LangChain4j: `@MemoryId`).
 
-**En Java** [práctica]:
-```java
-@SystemMessage("Responde de manera concisa y clara a las preguntas que se te hagan.")
-interface MiChat {
-    Result<String> chat(String mensaje);          // Result: contenido + tokenUsage + finishReason
-}
+**Leer en el libro.** Walls-AI 5.1–5.3 · 5.4 (persistente).
 
-ChatMemory memory = MessageWindowChatMemory.builder().maxMessages(3).build();
-MiChat chat = AiServices.builder(MiChat.class).chatModel(chatModel).chatMemory(memory).build();
+**Preguntas de repaso.** 2.1 · 2.2
 
-Result<String> r = chat.chat("¿Qué es Java?");
-System.out.println(r.tokenUsage() + " " + r.content());
-```
+---
 
-**Leer en el libro.** Walls-AI 5.1–5.3 (fig. 5.1; JSON de los prompts en 5.2.2) · 5.4 (memoria persistente) · LangChain cap. 3 *Understanding memory mechanisms*.
-
-**Preguntas de repaso.** 2.1 · 2.2 · 2.3
+## Anexo: prácticas (no entra en el examen teórico)
+- **02.embeddings**: `BusquedaSemanticaMain` busca a mano (coseno contra cada documento, O(n)). `InMemoryEmbeddingStoreMain`: `store.add(id, embedding, TextSegment.from(texto))` y `EmbeddingSearchRequest.builder().queryEmbedding(…).maxResults(2).minScore(…)`. Resultado con e5: "Java es un lenguaje… orientado a objetos" score 0,9560 (coseno 0,9121). Cualquier BD vectorial de LangChain4j implementa `EmbeddingStore`, así que se cambia sin tocar el resto.
+- **03.langchain4j `ChatMemoryMain`**: `MessageWindowChatMemory.builder().maxMessages(3)`; el retorno `Result<String>` da `content()` y `tokenUsage()` (los input tokens crecen cada turno). Si la ventana desaloja un mensaje con `tool_calls`, también desaloja sus resultados de tool.

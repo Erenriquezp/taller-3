@@ -19,6 +19,7 @@ out/
 .idea/
 *.iml
 .kotlin/
+.vscode/
 
 # Secretos
 .env

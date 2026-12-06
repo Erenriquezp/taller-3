@@ -3,15 +3,11 @@ package com.programacion.taller3.langchain4j;
 import dev.langchain4j.model.openai.OpenAiChatModel;
 
 public class ChatModelMain {
-
-    // Groq exposes an OpenAI-compatible API under this path.
     final static String BASE_URL = "https://api.groq.com/openai/v1";
-    // La key NO va en el código: se lee de la variable de entorno GROQ_API_KEY (https://console.groq.com/keys)
     final static String KEY = requireEnv("GROQ_API_KEY");
     final static String MODEL = "openai/gpt-oss-120b";
 
     static void main() {
-
         OpenAiChatModel chatModel = OpenAiChatModel.builder()
                 .baseUrl(BASE_URL)
                 .apiKey(KEY)

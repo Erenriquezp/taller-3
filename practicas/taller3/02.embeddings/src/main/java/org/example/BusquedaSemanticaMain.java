@@ -17,7 +17,6 @@ public class BusquedaSemanticaMain {
                 "Los embeddings representan texto como vectores"
         );
 
-        // Búsqueda = tarea asimétrica: documentos con "passage: ", consulta con "query: "
         List<Embedding> embeddings = documentos.stream()
                 .map(d -> "passage: " + d)
                 .map(model::embed)
@@ -28,7 +27,7 @@ public class BusquedaSemanticaMain {
         var embeddingConsulta = model.embed("query: " + consulta).content();
 
         int mejorIndice = 0;
-        double mejorScore = -1.0;   // coseno mínimo posible
+        double mejorScore = -1.0;
 
         for (int i = 0; i < embeddings.size(); i++) {
             double score = CosineSimilarity.between(embeddingConsulta, embeddings.get(i));

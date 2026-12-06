@@ -30,15 +30,19 @@
 | Emergent behavior | Capacidad no entrenada explícitamente que surge de la escala (p. ej. traducción en GPT) | U1 |
 | Encoder | Parte del transformer que convierte el input completo en vectores con contexto | U1 |
 | Few-shot | Resolver una tarea a partir de unos pocos ejemplos dados en el input | U1 |
+| Frequency penalty | Opción de generación (−2 a 2 en OpenAI) que resta probabilidad a un token en proporción a cuántas veces ya apareció; Groq aún no la soporta | U2 |
 | Fine-tuning | Entrenamiento adicional de un modelo preentrenado con datos etiquetados (instruction / classification) | U1 |
 | finish_reason | Motivo de fin de la respuesta: `stop` (terminó), `length` (cortada por max tokens), `tool_calls` (pide ejecutar tools) | U2/U4 |
 | Foundation (base) model | Modelo resultante del pretraining; base para el fine-tuning | U1 |
+| Greedy decoding | Elegir siempre el token más probable (argmax); determinista y propenso a repetir | U2 |
 | GenAI | IA que crea contenido nuevo (texto, imagen, audio) con redes profundas | U1 |
 | GPT | *Generative Pretrained Transformer*: solo decoder, next-word prediction, unidireccional | U1 |
 | Hallucination | Respuesta inventada pero convincente cuando el modelo no tiene la información | U2 |
 | Hidden state | Estado interno que una RNN actualiza en cada paso; en encoder-decoder, el final resume toda la entrada | U1 |
+| Logits | Puntuaciones sin normalizar que el modelo da a cada token del vocabulario; softmax(logits/T) da las probabilidades del siguiente token | U1/U2 |
 | llama.cpp / llama-server | Motor en C/C++ para ejecutar LLMs localmente; `llama-server` expone una API HTTP compatible con OpenAI | U2 |
 | LLM | Red neuronal profunda entrenada con texto masivo para predecir el siguiente token; "large" = parámetros y datos | U1 |
+| Max tokens / max completion tokens | Tope de tokens de salida; al alcanzarlo la respuesta se corta (`finish_reason = length`). En OpenAI/Groq, `max_tokens` está deprecado en favor de `max_completion_tokens` | U2 |
 | Mean pooling | Promediar los vectores de todos los tokens para obtener un solo vector por frase | U1 |
 | Multi-head attention | Varias atenciones en paralelo con sus propias Wq, Wk y Wv; las salidas se concatenan y se proyectan (out_proj) | U1 |
 | NLP | Procesamiento de lenguaje natural | U1 |
@@ -46,6 +50,7 @@
 | ONNX | Formato abierto de modelos entrenados; permite ejecutarlos en Java con ONNX Runtime | U1 |
 | Parameters (weights) | Valores ajustables de la red, optimizados en el entrenamiento | U1 |
 | Positional embedding | Vector de posición sumado al token embedding; absoluto (GPT, aprendido) o relativo | U1 |
+| Presence penalty | Opción de generación que resta una cantidad fija a todo token que ya apareció al menos una vez; empuja a temas nuevos. Groq aún no la soporta | U2 |
 | Pretraining | Entrenamiento inicial con texto sin etiquetas, prediciendo el siguiente token | U1 |
 | Prompt stuffing | Meter información adicional (contexto) en el prompt para que el LLM responda sobre lo que no aprendió | U2 |
 | Prompt template | Prompt con placeholders que se rellenan en cada llamada (`{{x}}` en LangChain4j, `{x}` en Spring AI) | U2 |
@@ -56,18 +61,25 @@
 | Roles (system / user / assistant / tool) | Tipo de cada mensaje del prompt: instrucciones de la app, pregunta del usuario, respuesta del modelo, resultado de una herramienta | U2 |
 | Scaled dot-product attention | softmax(QKᵀ/√d_k)·V; el escalado evita la saturación del softmax | U1 |
 | Self-supervised learning | Aprendizaje donde las etiquetas salen del propio dato (la siguiente palabra) | U1 |
+| SimpleLoggerAdvisor (Spring AI) | Advisor que registra en DEBUG cada request y response del `ChatClient` | U2 |
+| Sliding window (memoria) | Enviar solo los N mensajes más recientes del historial; acota el costo pero olvida lo antiguo (≠ elegir por relevancia, que es RAG) | U2/U3 |
 | Softmax | e^xi / Σ e^xj: convierte scores en pesos positivos que suman 1 | U1 |
 | Special tokens | Tokens de control: `<\|endoftext\|>` (separa documentos), `<\|unk\|>` (fuera del vocabulario) | U1 |
 | Stateless (LLM) | El modelo no recuerda peticiones anteriores; cada llamada es independiente | U2/U3 |
+| Stop sequence | Texto que, al generarse, detiene la generación; no se incluye en la respuesta (máx. 4 en OpenAI/Groq) | U2 |
 | Streaming | Recibir la respuesta fragmento a fragmento mientras se genera | U2 |
+| StringTemplate (`.st`) | Motor de plantillas que usa Spring AI para los prompt templates (`{variable}`); valida por defecto que no falten variables | U2 |
 | Structured output | Pedir la respuesta como JSON con un esquema y convertirla a un objeto Java | U2 |
+| Temperature | Divide los logits antes del softmax: T < 1 concentra la probabilidad en el más probable, T > 1 la aplana. Rango 0–2 en OpenAI/Groq | U2 |
 | Token ID | Entero que identifica un token en el vocabulario | U1 |
 | Token usage | Metadato con los tokens de entrada, salida y total de una llamada; base del costo | U2 |
 | Token | Unidad básica de texto que procesa el modelo (palabra, subpalabra, signo) | U1 |
 | Tokenization | Dividir texto en tokens | U1 |
 | Tool / function calling | El LLM recibe la descripción de funciones (nombre, descripción, JSON Schema) y pide ejecutarlas; la app las ejecuta y le reenvía el resultado (mensaje `tool`). El LLM nunca ejecuta código | U4 |
 | Tool definition | Nombre + descripción + JSON Schema de parámetros de una tool; es lo único que el LLM ve para decidir usarla | U4 |
-| Top-k (retrieval) | Número de resultados más similares que devuelve el vector store (≠ top-k de muestreo, sem. 7) | U3 |
+| Top-k (retrieval) | Número de resultados más similares que devuelve el vector store (≠ top-k sampling, u2 §8) | U3 |
+| Top-k sampling | Muestrear solo entre los k tokens más probables (los demás a −∞ y se renormaliza). No existe en la API de OpenAI | U2 |
+| Top-p (nucleus sampling) | Muestrear solo entre el conjunto mínimo de tokens cuya probabilidad acumulada llega a p; el número de candidatos se adapta | U2 |
 | Transformer | Arquitectura encoder-decoder basada en atención ("Attention Is All You Need", 2017) | U1 |
 | Vector store / embedding store | BD que guarda vectores + texto + metadatos y busca por similitud (Qdrant, pgvector, `InMemoryEmbeddingStore`) | U3 |
 | Vocabulary | Mapeo token único → token ID | U1 |

@@ -6,7 +6,7 @@ Estado: ⬜ sin leer · 🟨 en curso · ✅ leído · 🔁 repasado. "p." = pá
 | Abrev. | Libro | Rol |
 |---|---|---|
 | **Raschka** | *Build a LLM (From Scratch)*, Manning 2025 | Teoría U1 (+ decodificación U2). Código en Python/PyTorch |
-| **Walls-AI** | *Spring AI in Action*, Manning 2026 | Eje de U2–U4; su orden coincide con el sílabo. Prácticas en LangChain4j (equivalencias en u2 §1) y Spring AI (04.spring-ai). ⚠️ El libro usa Spring AI 1.0.3; la clase, 2.1.0-M1: diferencias en u2 §6 |
+| **Walls-AI** | *Spring AI in Action*, Manning 2026 | Eje de U2–U4; su orden coincide con el sílabo. Prácticas en LangChain4j (equivalencias en u2 §1) y Spring AI (04.spring-ai, 05.spring-prompt). ⚠️ El libro usa Spring AI 1.0.3; la clase, 2.1.0-M1: diferencias en u2 §6 |
 | **LangChain** | Auffarth y Kuligin, *GenAI with LangChain* 2e, Packt 2025 | Complemento conceptual (código en Python) |
 | **Quarkus** | Štefanko y Martiška, *Quarkus in Action*, Manning 2025 | Apoyo Java/backend; no trata IA generativa |
 | **Walls-Spring** | *Spring in Action* 6e, Manning 2022 | Apoyo Spring Boot para las prácticas |
@@ -30,12 +30,12 @@ Estado: ⬜ sin leer · 🟨 en curso · ✅ leído · 🔁 repasado. "p." = pá
 ## U2 · Generación de texto
 | Libro | Secciones | Tema del sílabo | Estado |
 |---|---|---|---|
-| Walls-AI | 3.1 Prompt templates (p. 51) | Prompt templates (sem. 5) | ✅ |
+| Walls-AI | 3.1 Prompt templates (p. 51) | Prompt templates (sem. 5; u2 §2 y §7, práctica 05.spring-prompt). ⚠️ Errata en el listado 3.2: `{game}` frente a `param("gameTitle")` | ✅ |
 | Walls-AI | 3.2 Stuffing the prompt with context (p. 58) | Contexto (sem. 6) | ✅ |
 | Walls-AI | 3.3 Assigning prompt roles (p. 62) | Roles (sem. 6) | ✅ |
-| Walls-AI | 3.4 Influencing response generation (p. 65) | Configuración: temperature, top-k, top-p (sem. 7); 3.4.2 salida estructurada y 3.4.3 streaming | 🟨 (3.4.2–3.4.3 leídos; falta 3.4.1 chat options) |
-| Walls-AI | 3.5 Response metadata (p. 77) | Metadatos (sem. 8) | ⬜ |
-| Raschka | 5.3 Decoding strategies to control randomness (p. 173) | Por qué funcionan temperature y top-k (sem. 7) | ⬜ |
+| Walls-AI | 3.4 Influencing response generation (p. 65) | Configuración: temperature, top-k, top-p (sem. 7; u2 §8); 3.4.2 salida estructurada y 3.4.3 streaming | ✅ |
+| Walls-AI | 3.5 Response metadata (p. 77) | Metadatos (sem. 8; u2 §5) | ✅ |
+| Raschka | 5.3 Decoding strategies to control randomness (p. 173) | Por qué funcionan temperature y top-k (sem. 7; u2 §8) | ✅ |
 | Raschka | 5.1 Evaluating generative text models (p. 151) | Loss, cross-entropy, perplexity (complemento sem. 8) | ⬜ |
 | Walls-AI | cap. 2 Evaluating generated responses (p. 42) | Evaluación de respuestas (no está en el sílabo) | ⬜ |
 | LangChain | cap. 3 *Prompt engineering* (p. 110) · *Short context windows* (p. 118) | Prompting, context window | ⬜ |

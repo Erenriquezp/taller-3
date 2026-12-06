@@ -18,24 +18,22 @@ public class InMemoryEmbeddingStoreMain {
                 "Python es un lenguaje popular en inteligencia artificial",
                 "Los embeddings representan texto como vectores"
         );
-        InMemoryEmbeddingStore<TextSegment> store = new InMemoryEmbeddingStore<>(); // se puede reemplazar con una db
+        InMemoryEmbeddingStore<TextSegment> store = new InMemoryEmbeddingStore<>();
 
         documentos.forEach(it -> {
             String key = "doc" + (store.size() + 1);
-            var embedding = model.embed("passage: " + it);       // el prefijo solo va al vector...
-            store.add(key, embedding.content(), TextSegment.from(it)); // ...el texto guardado queda limpio
+            var embedding = model.embed("passage: " + it);
+            store.add(key, embedding.content(), TextSegment.from(it));
         });
 
         var consulta = "programacion orientada a objetos";
         var searchQuery = EmbeddingSearchRequest.builder()
                 .queryEmbedding(model.embed("query: " + consulta).content())
-                .maxResults(2) // top k
-                // .minScore(0.85) // umbral opcional, en la escala de score (no de coseno)
+                .maxResults(2)
                 .build();
 
         EmbeddingSearchResult<TextSegment> searchResult = store.search(searchQuery);
 
-        // score = (coseno + 1) / 2  (RelevanceScore.fromCosineSimilarity): rango [0, 1], no [-1, 1]
         for (var it : searchResult.matches()) {
             System.out.printf("Score: %.4f (coseno %.4f) - %s%n",
                     it.score(), CosineSimilarity.fromRelevanceScore(it.score()), it.embedded().text());

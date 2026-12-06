@@ -277,7 +277,7 @@ String back = tokenizer.decode(ids);   // reconstruye el texto exacto
 - **La palabra inventada no da error:** se parte en `some + unk + now + place`. Esto demuestra en la práctica por qué no hace falta `<|unk|>`.
 - **Diferencia con tiktoken:** en jtokkit 1.1.0, `encode` lanza `UnsupportedOperationException` si el texto contiene `<|endoftext|>`, y `encodeOrdinary` lo trata como texto normal (`<`, `|`, `end`, …). No hay forma de obtener el ID 50256 como hace Raschka con `allowed_special={"<|endoftext|>"}`.
 
-**Leer en el libro.** Raschka 2.5 (fig. 2.11) y el enlace a la implementación de BPE desde cero.
+**Leer en el libro.** Raschka 2.5 (fig. 2.11) y el enlace a la implementación de BPE desde cero. Documentación de jtokkit: https://jtokkit.knuddels.de/docs/getting-started/usage
 
 **Preguntas de repaso.** 8.4 · 8.5
 
@@ -511,6 +511,8 @@ Resultados reales de la práctica: el orden (círculo–cuadrado > el resto) es 
 
 > El modelo (~470 MB) no está en el repositorio: hay que descargar `onnx/model.onnx` y `onnx/tokenizer.json` desde el enlace de `practicas/taller3/02.embeddings/src/main/resources/modelo.txt` y guardarlos en `practicas/taller3/modelos/` como `multilingual-e5-small.onnx` y `multilingual-e5-small-tokenizer.json`.
 
-**Leer en el libro.** Raschka 2.1 (último párrafo: embeddings de oración para RAG). Walls-AI 4.1 (paso 2 del RAG: "coordinates… called embeddings"). LangChain cap. 4 *From embeddings to search*.
+- **Correcciones a la práctica** [práctica]: (1) el código de clase usaba rutas absolutas del laboratorio (`/home/labcom/…`), que no existen en otra máquina. La clase `Modelos` busca la carpeta en este orden: `-Dmodelos.dir=…`, la variable `MODELOS_DIR` o `modelos/` en el directorio de trabajo o en alguno de sus padres (funciona al ejecutar desde la raíz o desde el módulo). (2) `SimilitudMain` comparaba la frase 1 con la 3 dos veces; la tercera similitud ahora es 2–3.
+
+**Leer en el libro.** Raschka 2.1 (último párrafo: embeddings de oración para RAG). Walls-AI 4.1 (paso 2 del RAG: "coordinates… called embeddings"). LangChain cap. 4 *From embeddings to search*. Referencia de clase: modelo de sentence embeddings `sentence-transformers/all-MiniLM-L6-v2` en Hugging Face (https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2).
 
 **Preguntas de repaso.** 15.1 · 15.2 · 15.3 · 15.4

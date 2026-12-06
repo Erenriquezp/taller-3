@@ -7,7 +7,6 @@ import dev.langchain4j.service.AiServices;
 import static com.programacion.taller3.langchain4j.ChatModelMain.*;
 
 public class AiServiceMain {
-
     static void main() {
         var chatModel = OpenAiChatModel.builder()
                 .baseUrl(BASE_URL)
@@ -30,12 +29,10 @@ public class AiServiceMain {
                 2. Realizar y aprobar el servicio social.
                 3. Realizar y aprobar la residencia profesional.
                 """;
-        // Pregunta que el modelo ya sabe responder: el contexto no tiene nada que ver y se ignora
         var respuesta2 = asistente.consultar("¿qué es Springboot?", contexto);
         System.out.println(respuesta2);
 
         System.out.println("-----------------------------------");
-        // Pregunta que solo se responde con el contexto inyectado (la idea base de RAG, U3)
         var respuesta3 = asistente.consultar(
                 "¿Qué requisitos hay para obtener el título de Ingeniería en Sistemas Computacionales?", contexto);
         System.out.println(respuesta3);

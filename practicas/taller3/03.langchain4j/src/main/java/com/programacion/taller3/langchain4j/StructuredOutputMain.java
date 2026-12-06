@@ -29,8 +29,6 @@ public class StructuredOutputMain {
                 .logResponses(true)
                 .build();
 
-        // Sin supportedCapabilities(RESPONSE_FORMAT_JSON_SCHEMA), AiServices añade al prompt
-        // "You must answer strictly in the following JSON format: {...}" y parsea la respuesta a Persona.
         var extractor = AiServices.builder(Extractor.class).chatModel(chatModel).build();
 
         var texto = "Juan Pérez es un ingeniero de software de 30 años que vive en Madrid.";

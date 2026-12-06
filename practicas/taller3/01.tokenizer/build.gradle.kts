@@ -16,7 +16,6 @@ repositories {
 }
 
 dependencies {
-    // Source: https://mvnrepository.com/artifact/com.knuddels/jtokkit
     implementation("com.knuddels:jtokkit:1.1.0")
 }
 

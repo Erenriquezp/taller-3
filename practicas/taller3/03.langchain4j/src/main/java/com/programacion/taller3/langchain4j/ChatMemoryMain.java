@@ -26,9 +26,6 @@ public class ChatMemoryMain {
                 .logResponses(true)
                 .build();
 
-        // Ventana de 3 mensajes CONTANDO el SystemMessage, que nunca se desaloja:
-        // quedan 2 mensajes de conversación (la pregunta actual + la respuesta anterior).
-        // Con 3 el modelo "olvida" casi de inmediato; súbelo (p. ej. 10) para probar memoria real.
         ChatMemory memory = MessageWindowChatMemory.builder()
                 .maxMessages(3)
                 .build();

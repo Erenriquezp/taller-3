@@ -7,11 +7,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class ChatController {
-
     final ChatClient chatClient;
     public ChatController(ChatClient.Builder builder) {
         this.chatClient = builder.build();
-
     }
 
     @GetMapping(path = "/chat")
@@ -20,6 +18,5 @@ public class ChatController {
                 .user(message)
                 .call()
                 .content();
-
     }
 }

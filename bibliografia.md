@@ -6,7 +6,7 @@ Estado: ⬜ sin leer · 🟨 en curso · ✅ leído · 🔁 repasado. "p." = pá
 | Abrev. | Libro | Rol |
 |---|---|---|
 | **Raschka** | *Build a LLM (From Scratch)*, Manning 2025 | Teoría U1 (+ decodificación U2). Código en Python/PyTorch |
-| **Walls-AI** | *Spring AI in Action*, Manning 2026 | Eje de U2–U4; su orden coincide con el sílabo. Prácticas en LangChain4j (equivalencias en u2 §1) y Spring AI (04.spring-ai, 05.spring-prompt). ⚠️ El libro usa Spring AI 1.0.3; la clase, 2.1.0-M1: diferencias en el anexo de u2 |
+| **Walls-AI** | *Spring AI in Action*, Manning 2026 | Eje de U2–U4; su orden coincide con el sílabo. Prácticas en LangChain4j (equivalencias en u2 §1) y Spring AI (04.spring-ai, 05.spring-prompt + 06.chat-copilotkit). ⚠️ El libro usa Spring AI 1.0.3; la clase, 2.1.0-M1: diferencias en el anexo de u2 |
 | **LangChain** | Auffarth y Kuligin, *GenAI with LangChain* 2e, Packt 2025 | Complemento conceptual (código en Python) |
 | **Quarkus** | Štefanko y Martiška, *Quarkus in Action*, Manning 2025 | Apoyo Java/backend; no trata IA generativa |
 | **Walls-Spring** | *Spring in Action* 6e, Manning 2022 | Apoyo Spring Boot para las prácticas |
@@ -61,7 +61,7 @@ Estado: ⬜ sin leer · 🟨 en curso · ✅ leído · 🔁 repasado. "p." = pá
 | Walls-AI | 7.2 MCP clients (p. 158) | Clientes MCP (sem. 15) | ⬜ |
 | Walls-AI | 7.3 Own MCP server · 7.4 HTTP+SSE transport · 7.5 Prompts and resources (p. 163–186) | Servidores MCP (sem. 16) | ⬜ |
 | Walls-AI | 10.2 Securing tools (p. 251) | Seguridad de tools (complemento) | ⬜ |
-| Walls-AI | cap. 12 Agents (p. 279) | Agentes (complemento) | ⬜ |
+| Walls-AI | cap. 12 Agents (p. 279) | Agentes (complemento); definición en u2 §7 | 🟨 (12.1 leído, p. 279–281) |
 | LangChain | cap. 5 *What is a tool?*, *Defining tools*, *What are agents?* (p. 206–246) | Tool calling, agentes | ⬜ |
 
 > MCP evoluciona rápido (p. ej. HTTP+SSE fue reemplazado por *Streamable HTTP* en la spec de 2025-03-26). Contrastar 7.4 con la especificación vigente.

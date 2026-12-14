@@ -69,6 +69,15 @@ Numeración = sección de `apuntes.md`. Responde antes de leer la solución.
 **7.2** ¿Por qué no conviene combinar streaming con salida estructurada?
 > El JSON llega en fragmentos y no se puede parsear hasta tenerlo completo, así que se pierde la ventaja del streaming.
 
+**7.3** ¿Qué es SSE y en qué se diferencia de WebSocket? ¿Por qué SSE alcanza para un chat con un LLM?
+> Una respuesta HTTP (`text/event-stream`) que queda abierta y por la que el servidor envía bloques `data:`. Va solo de servidor a cliente; WebSocket es bidireccional. Alcanza porque el usuario manda un mensaje completo (un POST) y lo único que llega poco a poco es la respuesta.
+
+**7.4** ¿Qué problema resuelve AG-UI que no resuelve un `Flux<String>`? Ordena los eventos de una respuesta de solo texto.
+> El `Flux<String>` solo transporta texto. AG-UI tipa los eventos (texto, tools, estado, errores), así que una misma interfaz sirve para cualquier agente compatible. Orden: `RUN_STARTED` → `TEXT_MESSAGE_START` → `TEXT_MESSAGE_CONTENT` (varios, cada uno con un `delta`) → `TEXT_MESSAGE_END` → `RUN_FINISHED`. Si falla a mitad, `RUN_ERROR`.
+
+**7.5** Compara MCP, A2A y AG-UI. ¿Un `ChatClient` con un system prompt es un agente?
+> MCP: agente ↔ herramientas y datos. A2A: agente ↔ agente. AG-UI: agente ↔ usuario. Son complementarios. Con la definición de Anthropic no es un agente: no planifica pasos ni usa tools; ni siquiera llega a *augmented LLM* (le faltan retrieval, tools y memoria). Con la de Walls (un flujo que usa un LLM para un objetivo) podría llamarse así.
+
 ## 8. Metadatos
 **8.1** En Spring AI, `content()` devuelve solo el texto. ¿Cómo obtienes el uso de tokens? ¿Por qué podría venir vacío?
 > Con `call().chatResponse()` (o `responseEntity(Tipo.class)`) y `getMetadata().getUsage()`: prompt, completion y total tokens. Viene vacío si el proveedor no devuelve `usage` (Walls: Ollama, Mistral).
@@ -84,3 +93,4 @@ Numeración = sección de `apuntes.md`. Responde antes de leer la solución.
 - **E2** (05.spring-prompt): expón `POST /chat/usage` que devuelva el texto y los tokens de entrada y salida con `call().chatResponse()`. Compara los tokens con y sin el sílabo en el system.
 - **E3**: haz la misma pregunta 5 veces con `spring.ai.openai.chat.temperature` en 0,1 y en 1,5 y compara la variedad. Prueba `max-completion-tokens: 30` y revisa `finishReason`.
 - **E4**: agrega a una plantilla 3 ejemplos few-shot de clasificación de sentimiento y compara con la versión zero-shot.
+- **E5** (05 + 06): con el chat abierto, mira en DevTools → Network la petición `/agent`: compara `messages` en el primer y el tercer turno y sigue los eventos SSE.

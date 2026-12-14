@@ -84,7 +84,7 @@ Spring AI es lo más común en aplicaciones empresariales (inyección de depende
   | assistant | El modelo: respuestas anteriores (historial) | `AssistantMessage` |
   | tool | Resultado de una herramienta (U4) | `ToolResponseMessage` |
 
-  Separar instrucciones (system) de la pregunta (user) mejora las respuestas, y más cuanto más complejo es el prompt. El orden en que se llaman `.system()` y `.user()` no importa: Spring AI arma system → historial → user. Si un proveedor no soporta el rol system, Spring AI pega su texto en el user.
+  Separar instrucciones (system) de la pregunta (user) mejora las respuestas, y más cuanto más complejo es el prompt. El orden en que se llaman `.system()` y `.user()` no importa: Spring AI arma system → historial → user. Si un proveedor no soporta el rol system, Spring AI pega su texto en el user. Un system común a todas las llamadas se fija una vez con `ChatClient.Builder.defaultSystem(…)`.
 - **Prompt stuffing** [libro 3.2]: "examen a libro abierto". Formas de evitar alucinaciones: entrenar un modelo, hacer fine-tuning o **dar contexto en el prompt**; las dos primeras exigen datos, tiempo y conocimientos de data science, y hay que repetirlas con cada cambio; el contexto es inmediato y barato.
   - Solo sirve si el contexto es **pertinente**: con una pregunta ajena al contexto, el modelo lo ignora y responde con lo que sabe [práctica].
   - **Costo y límite**: más contexto = más tokens de entrada (Walls: 75 tokens sin contexto frente a 315 con un fragmento de reglas) y puede no caber en la context window. RAG (U3) mete solo los fragmentos relevantes.
@@ -140,9 +140,10 @@ chatClient.prompt()
 
 **Explicación.**
 ```
-logits ──÷T──▶ softmax ──▶ probabilidades ──[top-k / top-p: recorta y renormaliza]──▶ sorteo ──▶ token
+logits ──[top-k: −∞ fuera de los k mayores]──▶ ÷T ──▶ softmax ──[top-p: recorta y renormaliza]──▶ sorteo (T = 0: argmax) ──▶ token
                                          (se repite hasta stop sequence, token de fin o max tokens)
 ```
+Orden de Raschka (listado 5.4, función `generate`): top-k actúa sobre los **logits**, antes de dividir por T; top-p necesita probabilidades, así que va después del softmax.
 - **Greedy frente a muestreo** [Raschka 5.3]: elegir siempre el más probable (argmax) da siempre el mismo texto y repite lo memorizado; muestrear según la probabilidad da variedad.
 - **Temperature**: `p = softmax(z / T)`. Rango 0–2 en OpenAI y Groq.
 
@@ -182,18 +183,36 @@ logits ──÷T──▶ softmax ──▶ probabilidades ──[top-k / top-p:
 
 ---
 
-## 7. Streaming  [práctica] [libro: Walls-AI, cap. 3.4.3]
-**Resumen.** El modelo genera token a token (autorregresivo); con streaming, cada fragmento se envía apenas se genera. Mejora la **latencia percibida**, no la total.
+## 7. Streaming y conexión con la interfaz  [práctica 03, 05.spring-prompt, 06.chat-copilotkit] [libro: Walls-AI, cap. 3.4.3] [complemento: docs de AG-UI]
+**Resumen.** El modelo genera token a token (autorregresivo); con streaming, cada fragmento se envía apenas se genera. Mejora la **latencia percibida**, no la total. Hacia el navegador viaja por **SSE**; **AG-UI** estandariza qué eventos se envían, para que cualquier interfaz de chat funcione con cualquier agente.
 
-**Conceptos clave.** streaming · `Flux<String>` · SSE (`text/event-stream`) · callback asíncrono
+**Conceptos clave.** streaming · `Flux<String>` · SSE (`text/event-stream`) · NDJSON · callback asíncrono · AG-UI · run / thread · frontend tools · MCP / A2A / AG-UI
 
 **Explicación.**
 - **Spring AI**: `.stream().content()` devuelve un `Flux<String>` (Project Reactor); en un endpoint web, `text/event-stream` (SSE). **LangChain4j**: `StreamingChatResponseHandler` con `onPartialResponse`, `onCompleteResponse` y `onError`; la llamada es asíncrona, así que `main` tiene que esperar (p. ej. con un `CountDownLatch`).
 - **No combinar con salida estructurada** [libro]: el JSON llega roto en fragmentos y no se puede parsear hasta el final, lo que anula la ventaja del streaming.
+- **SSE (Server-Sent Events)**: una respuesta HTTP que queda abierta y por la que el servidor manda bloques `data: …`. Va en un solo sentido (servidor → cliente); WebSocket es bidireccional [complemento]. Alternativa [libro]: `application/x-ndjson`, un JSON por línea sin el prefijo `data:`. ⚠️ Errata del libro: el texto dice que el listado 3.8 produce `text/event-stream`, pero el código pone `application/json`.
+- **Por qué no basta con mandar texto**: una app con agentes también debe mostrar que el modelo razona, que llama a una tool, que cambió el estado o que hubo un error. Sin un estándar, cada backend inventa su formato y cada interfaz se programa a medida.
+- **AG-UI (Agent–User Interaction Protocol)** [docs]: protocolo abierto basado en **eventos tipados** entre un agente y la interfaz. No obliga a un transporte; en la práctica se usa `POST` + SSE.
+  ```
+  CopilotKit (React) ──POST /agent {threadId, runId, messages, tools, state…}──▶ Spring: SpringAiAgent → ChatClient → LLM
+                     ◀──SSE: RUN_STARTED → TEXT_MESSAGE_START → TEXT_MESSAGE_CONTENT × n → TEXT_MESSAGE_END → RUN_FINISHED
+  ```
+  | Grupo de eventos | Para qué |
+  |---|---|
+  | Ciclo de vida: `RUN_STARTED`, `RUN_FINISHED` o `RUN_ERROR` | Delimitan cada ejecución (obligatorios). El error llega **como evento**, porque el HTTP 200 ya se envió |
+  | Texto: `TEXT_MESSAGE_START / CONTENT / END` | Cada `CONTENT` trae un `delta` que se concatena |
+  | Tools: `TOOL_CALL_START / ARGS / END / RESULT` | Mostrar qué herramienta se usa y con qué argumentos |
+  | Estado: `STATE_SNAPSHOT`, `STATE_DELTA` | Compartir estado entre la app y el agente: completo o solo los cambios |
 
-**Leer en el libro.** Walls-AI 3.4.3.
+  **thread** = la conversación; **run** = una ejecución del agente dentro de ella (cada mensaje del usuario crea un run).
+- **Frontend tools**: las `tools` que manda el cliente se anuncian al modelo, pero las ejecuta el **navegador** (p. ej. abrir un formulario); las del servidor las ejecuta el backend (U4 §1). Permite *human-in-the-loop*: pausar hasta que la persona apruebe.
+- **Tres protocolos complementarios** [docs]: **MCP** conecta agente ↔ herramientas y datos (U4) · **A2A** agente ↔ agente · **AG-UI** agente ↔ usuario.
+- **¿Es un agente?** [libro 12.1]: no hay definición única. Walls: un flujo que usa un LLM para lograr un objetivo. Anthropic distingue *augmented LLM* (LLM + retrieval + tools + memoria), *workflow* (pasos definidos por el desarrollador) y *agente* (planifica sus pasos con autonomía). ⚠️ El `Agent` de la práctica solo envuelve un `ChatClient` con un system prompt: es agente por la interfaz de AG-UI, no por su autonomía.
 
-**Preguntas de repaso.** 7.1 · 7.2
+**Leer en el libro.** Walls-AI 3.4.3 (listados 3.7–3.8) · 12.1 (qué es un agente). AG-UI no está en la bibliografía: docs.ag-ui.com (*Overview*, *Events*).
+
+**Preguntas de repaso.** 7.1 · 7.2 · 7.3 · 7.4 · 7.5
 
 ---
 
@@ -218,6 +237,14 @@ logits ──÷T──▶ softmax ──▶ probabilidades ──[top-k / top-p:
 - **Versiones**: el libro usa Spring Boot 3.5 / Spring AI 1.0.3; la clase, Spring Boot 4.2 / **Spring AI 2.1.0-M1** (milestone). En 2.x: `spring-boot-starter-webmvc`; todas las propiedades `spring.ai.openai.chat.options.*` están deprecadas (usar `chat.model`, `chat.temperature`…); `base-url` lleva `/v1` porque el módulo usa el SDK oficial de OpenAI; top-k se ignora con un warning (en 1.0 daba error).
 - **Groq** (consultado el 2026-12-05): no soporta `logprobs`, `top_logprobs`, `logit_bias` ni (todavía) frequency/presence penalty; `max_tokens` está deprecado en favor de `max_completion_tokens`; gpt-oss acepta `reasoning_effort` low/medium/high.
 - **Correcciones**: el `application.yml` de clase tenía `$(OPENAI_API_KEY)` (no es sintaxis de Spring: es `${…}`) y apuntaba a OpenAI con un modelo de Groq; 05.spring-prompt traía la key escrita en el archivo y daba 500 si faltaba `message` (ahora 400).
+- **05.spring-prompt + 06.chat-copilotkit (clase ~08/12)**: el código de clase no funcionaba con el chat (`POST /agent` → 400).
+  - *Causa*: `ag-ui-spring-ai-spring-boot-starter` es el starter de **WebFlux** y su endpoint solo se activa en apps reactivas; con `starter-webmvc` la app es Servlet, así que no se creaba y la petición caía en el `ChatController`, que espera `{message}`. *Corrección*: `ag-ui-spring-ai-webmvc-boot-starter` (Servlet, `SseEmitter`) y el controlador de vuelta en `/chat`.
+  - El starter publica cada bean `Agent` en `/agent/{nombreDelBean}`, y en `/agent` si solo hay uno (cambiable con `ag-ui.server.path`).
+  - **CORS** (`WebConfig`): el navegador bloquea respuestas de otro origen (protocolo + host + puerto: 5173 ≠ 8090) salvo que el servidor lo autorice; antes del POST con JSON manda un preflight `OPTIONS`. `allowedOrigins("*")` solo para desarrollo. Con `curl` no hay CORS.
+  - Frontend: la etiqueta `modelHeadText` no existe (es `modalHeaderTitle`; solo se ve en las variantes popup/sidebar) y TypeScript no avisaba porque el objeto no tenía tipo; CSS de la plantilla de Vite reducido porque descuadraba el chat.
+  - CopilotKit 1.91 avisa en consola de que `selfManagedAgents` pide licencia para producción; en local funciona. También carga fuentes y avisos desde sus servidores.
 - **05.spring-prompt**: `SimpleLoggerAdvisor` registra request y response en DEBUG (logger `org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor`); los `Resource` con `@Value` en campos se asignan después del constructor (no usarlos dentro de él). El system se renderiza como plantilla solo si se le pasan params.
+- **API key en `.env`**: Spring Boot no lee `.env` por sí solo; 04 y 05 lo importan con `spring.config.import: optional:file:.env[.properties]`. El archivo va en `practicas/taller3/.env` (`GROQ_API_KEY=…`, ignorado por git); una variable de entorno real tiene prioridad.
+- **Ejecutar el chat**: backend con `bootRun` y, en `06.chat-copilotkit`, `npm install` y `npm run dev` → http://localhost:5173.
 - **Ejecutar**: `GROQ_API_KEY=… ./gradlew :05.spring-prompt:bootRun` y `curl -H "Content-Type: application/json" --data-binary @body.json localhost:8090/chat`. En Git Bash, `-d '{"message":"¿…?"}'` puede no enviar UTF-8 → 400. La key de Groq se crea en https://console.groq.com/keys. 04 y 05 usan el puerto 8090 (llama.cpp usa 8080).
 - **Java 25**: `static void main()` sin `public` ni `String[]` (JEP 512).

@@ -25,6 +25,9 @@ Numeración = sección de `apuntes.md`. Responde antes de leer la solución.
 **2.2** Compara `MessageChatMemoryAdvisor`, `PromptChatMemoryAdvisor` y `VectorStoreChatMemoryAdvisor`.
 > El primero envía el historial como mensajes separados; el segundo lo mete como texto en el system (modelos sin roles); el tercero guarda el historial en un vector store y recupera solo lo parecido a la pregunta actual (conversaciones muy largas).
 
+**2.3** En un chat con CopilotKit + AG-UI el servidor no tiene ChatMemory y aun así el modelo recuerda tu nombre. ¿Por qué? ¿Qué riesgo tiene y qué pasa si además agregas un `MessageChatMemoryAdvisor`?
+> El navegador guarda el historial y lo reenvía completo en cada petición; el servidor es stateless. Riesgo: el cliente puede alterar el historial o añadir mensajes `system`, y los tokens crecen sin límite si nadie recorta. Con el advisor, el historial llegaría duplicado al prompt.
+
 ## Ejercicios prácticos
 - **E1** (02.embeddings): agrega 10 documentos a `InMemoryEmbeddingStoreMain` y prueba `minScore` 0,90, 0,93 y 0,95. Relaciónalo con el rango de cosenos de e5.
 - **E2**: mini-RAG: recupera el top-2 del store y pásalo como contexto a un prompt con system + user.

@@ -3,12 +3,16 @@
 | Término (EN) | Definición breve | Unidad |
 |---|---|---|
 | Advisor (Spring AI) | Interceptor del `ChatClient` que modifica el prompt antes de enviarlo (memoria, RAG) | U3 |
+| A2A (*Agent to Agent*) | Protocolo abierto (origen: Google) para que los agentes se coordinen entre sí | U2/U4 |
+| AG-UI | *Agent–User Interaction Protocol*: protocolo abierto de eventos tipados (ciclo de vida, texto, tools, estado) entre un agente y la interfaz; suele ir por POST + SSE | U2 |
+| Agent | Sin definición única: flujo que usa un LLM para lograr un objetivo (Walls); para Anthropic, el que planifica sus pasos con autonomía | U2/U4 |
 | AI Service (LangChain4j) | Interfaz Java anotada (`@SystemMessage`, `@UserMessage`, `@V`) cuya implementación genera el framework: arma los mensajes, llama al modelo y convierte la respuesta al tipo de retorno | U2 |
 | ANN / HNSW | *Approximate nearest neighbor*: índice de una BD vectorial que encuentra los vectores más cercanos sin comparar con todos, a cambio de algo de exactitud (recall). HNSW = grafo por capas, el estándar | U3 |
 | API compatible con OpenAI | API HTTP que imita la de OpenAI (`/chat/completions`, mismo JSON); permite usar el mismo cliente con Groq, Ollama, vLLM o llama.cpp cambiando la URL base | U2 |
 | Attention / self-attention | Mecanismo que pondera la importancia de cada token respecto de los demás en la secuencia; capta dependencias lejanas y resuelve ambigüedad | U1 |
 | Attention score (ω) | Producto punto query·key, sin normalizar | U1 |
 | Attention weight (α) | Score normalizado con softmax; los pesos de una fila suman 1 y se recalculan con cada entrada | U1 |
+| Augmented LLM | LLM con retrieval, tools y memoria; bloque básico de los sistemas con agentes (Anthropic) | U2/U4 |
 | Autoconfiguración (Spring Boot) | Beans que Spring Boot crea solo según las dependencias del classpath y las propiedades; p. ej. el `ChatClient.Builder` del starter de Spring AI | U2 |
 | Autoregressive model | Modelo que usa sus salidas previas como entrada para predecir la siguiente (GPT) | U1 |
 | BERT | *Bidirectional Encoder Representations from Transformers*: solo encoder, entrenado con masked word prediction; orientado a comprensión y clasificación | U1 |
@@ -23,6 +27,7 @@
 | Context vector (z) | Embedding enriquecido: suma ponderada (por α) de los values de toda la secuencia | U1 |
 | Context window | Cantidad máxima de tokens (entrada + salida) que el modelo procesa en una petición; límite del prompt stuffing (GPT-4o: 128K) | U1/U2 |
 | Contextual embedding | Vector de un token que depende de las palabras que lo rodean | U1 |
+| CopilotKit | Librería de React con componentes de chat listos (`CopilotChat`) que hablan AG-UI con el backend | U2 |
 | Cosine similarity | a·b / (\|a\|\|b\|), rango [−1, 1]; con vectores normalizados es igual al producto punto. Distancia coseno = 1 − similitud | U1/U3 |
 | Cross-entropy | Promedio negativo de los log-probs de los tokens correctos; la loss con que se entrena un LLM | U2 |
 | Decoder | Parte del transformer que genera la salida token a token | U1 |
@@ -73,6 +78,7 @@
 | Sliding window (memoria) | Enviar solo los N mensajes más recientes del historial; acota el costo pero olvida lo antiguo (≠ elegir por relevancia, que es RAG) | U2/U3 |
 | Softmax | e^xi / Σ e^xj: convierte scores en pesos positivos que suman 1 | U1 |
 | Special tokens | Tokens de control: `<\|endoftext\|>` (separa documentos), `<\|unk\|>` (fuera del vocabulario) | U1 |
+| SSE (*Server-Sent Events*) | Respuesta HTTP abierta (`text/event-stream`) por la que el servidor envía bloques `data:`; un solo sentido (WebSocket es bidireccional) | U2 |
 | Stateless (LLM) | El modelo no recuerda peticiones anteriores; cada llamada es independiente | U2/U3 |
 | Stop sequence | Texto que, al generarse, detiene la generación; no se incluye en la respuesta (máx. 4 en OpenAI/Groq) | U2 |
 | Streaming | Recibir la respuesta fragmento a fragmento mientras se genera | U2 |

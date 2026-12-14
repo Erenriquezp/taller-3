@@ -47,7 +47,7 @@ flowchart LR
 
 ---
 
-## 2. Memoria conversacional  [práctica 03.langchain4j] [libro: Walls-AI, cap. 5.1–5.3]
+## 2. Memoria conversacional  [práctica 03.langchain4j, 06.chat-copilotkit] [libro: Walls-AI, cap. 5.1–5.3]
 **Resumen.** La aplicación guarda los mensajes user y assistant en una **ChatMemory** y los reenvía en cada petición (U2 §4). En Spring AI la memoria se implementa como un **advisor**: un interceptor que modifica el prompt antes de enviarlo.
 
 **Conceptos clave.** ChatMemory · MessageWindowChatMemory · eviction · advisor · conversation ID
@@ -66,10 +66,18 @@ Turno 2 envía:  [system] [user: "¿Qué es Java?"] [assistant: "Java es…"] [u
   | `VectorStoreChatMemoryAdvisor` | Recupera de un vector store solo los fragmentos del historial parecidos a la pregunta |
 - Por defecto el repositorio de memoria está en RAM y **no sobrevive a un reinicio** → memoria persistente (sem. 12).
 - **Conversation ID** [libro 5.3]: cada usuario o conversación tiene su propia memoria (Spring AI: `CONVERSATION_ID`, por defecto `"default"`; LangChain4j: `@MemoryId`).
+- **Historial en el cliente** [práctica 05 + 06.chat-copilotkit]: la alternativa a la ChatMemory. El navegador guarda los mensajes y los manda todos en cada petición (AG-UI, U2 §7); el servidor queda **stateless** y no necesita conversation ID.
+  | | ChatMemory (servidor) | Historial en el cliente |
+  |---|---|---|
+  | Qué viaja del navegador | Solo el mensaje nuevo + conversation ID | Toda la conversación |
+  | Límite de tamaño | Ventana de N mensajes | Ninguno por defecto: crecen los tokens de entrada |
+  | Confianza | El servidor controla el historial | El cliente puede falsificarlo, incluso añadir mensajes `system` (comprobado en la práctica): hay que filtrarlo |
+
+  Usar las dos a la vez duplicaría el historial en el prompt.
 
 **Leer en el libro.** Walls-AI 5.1–5.3 · 5.4 (persistente).
 
-**Preguntas de repaso.** 2.1 · 2.2
+**Preguntas de repaso.** 2.1 · 2.2 · 2.3
 
 ---
 

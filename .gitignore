@@ -13,6 +13,7 @@ anki/
 # Modelos de IA (pesados; se descargan de Hugging Face)
 *.onnx
 practicas/taller3/modelos/
+practicas/taller3/*/src/main/resources/models/tokenizer.json
 
 # Gradle / IDE
 .gradle/

@@ -6,7 +6,7 @@ Estado: ⬜ sin leer · 🟨 en curso · ✅ leído · 🔁 repasado. "p." = pá
 | Abrev. | Libro | Rol |
 |---|---|---|
 | **Raschka** | *Build a LLM (From Scratch)*, Manning 2025 | Teoría U1 (+ decodificación U2). Código en Python/PyTorch |
-| **Walls-AI** | *Spring AI in Action*, Manning 2026 | Eje de U2–U4; su orden coincide con el sílabo. Prácticas en LangChain4j (equivalencias en u2 §1) y Spring AI (04.spring-ai, 05.spring-prompt + 06.chat-copilotkit). ⚠️ El libro usa Spring AI 1.0.3; la clase, 2.1.0-M1: diferencias en el anexo de u2 |
+| **Walls-AI** | *Spring AI in Action*, Manning 2026 | Eje de U2–U4; su orden coincide con el sílabo. Prácticas en LangChain4j (equivalencias en u2 §1) y Spring AI (04.spring-ai, 05.spring-prompt + 06.chat-copilotkit, 07.spring-rag). ⚠️ El libro usa Spring AI 1.0.3; la clase, 2.1.0-M1: diferencias en el anexo de u2 |
 | **LangChain** | Auffarth y Kuligin, *GenAI with LangChain* 2e, Packt 2025 | Complemento conceptual (código en Python) |
 | **Quarkus** | Štefanko y Martiška, *Quarkus in Action*, Manning 2025 | Apoyo Java/backend; no trata IA generativa |
 | **Walls-Spring** | *Spring in Action* 6e, Manning 2022 | Apoyo Spring Boot para las prácticas |
@@ -45,12 +45,12 @@ Estado: ⬜ sin leer · 🟨 en curso · ✅ leído · 🔁 repasado. "p." = pá
 | Libro | Secciones | Tema del sílabo | Estado |
 |---|---|---|---|
 | Walls-AI | 4.1 Understanding RAG · 4.2 Vector store (p. 82–85) | Introducción, BD vectoriales (sem. 9) | ✅ |
-| Walls-AI | 4.3 Loading documents · 4.4 Implementing RAG · 4.5 RAG with an advisor (p. 86–107) | Carga, RAG, advisors (sem. 10) | ⬜ |
-| Walls-AI | 4.6 Modular RAG (p. 108) | RAG avanzado (complemento) | ⬜ |
+| Walls-AI | 4.3 Loading documents · 4.4 Implementing RAG · 4.5 RAG with an advisor (p. 86–107) | Carga, RAG, advisors (sem. 10; u3 §3–4, práctica 07.spring-rag) | ✅ |
+| Walls-AI | 4.6 Modular RAG (p. 108–114) | RAG avanzado (complemento; u3 §4) | ✅ |
 | Walls-AI | 5.1–5.3 Conversational memory, conversation ID (p. 116–125) | Memoria conversacional (sem. 11) | ✅ |
 | Walls-AI | 5.4 Persistent chat memory (p. 126) | Memoria persistente (sem. 12) | ⬜ |
 | Walls-AI | 10.1 Controlling document access with RAG (p. 244) | Seguridad en RAG (complemento) | ⬜ |
-| LangChain | cap. 4 completo (*Components of a RAG system*, *From embeddings to search*, *RAG pipeline*, *Troubleshooting*, p. 132–205) | Teoría de RAG, búsqueda vectorial, chunking (u3 §1) | 🟨 (p. 135–147 leídas: componentes, vector stores, índices; falta pipeline y chunking) |
+| LangChain | cap. 4 completo (*Components of a RAG system*, *From embeddings to search*, *RAG pipeline*, *Troubleshooting*, p. 132–205) | Teoría de RAG, búsqueda vectorial, chunking, RAG avanzado, fallos (u3 §1, §3–4) | ✅ (salvo el chatbot en LangGraph, p. 186–201: código en Python) |
 | LangChain | cap. 3 *Understanding memory mechanisms* (p. 122) | Memoria | 🟨 (trimming leído) |
 
 ## U4 · Tools y MCP

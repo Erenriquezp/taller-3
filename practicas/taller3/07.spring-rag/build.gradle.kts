@@ -32,8 +32,11 @@ dependencies {
     // embeddings
     implementation("org.springframework.ai:spring-ai-starter-model-transformers")
 
-    // vector store
+    // vector store (Cliente directo, no recomendado)
     implementation("io.qdrant:client:1.21.0")
+
+    // Generica
+    implementation("org.springframework.ai:spring-ai-starter-vector-store-qdrant")
 }
 
 dependencyManagement {

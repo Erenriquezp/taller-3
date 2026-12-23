@@ -8,7 +8,13 @@ spring:
       - optional:file:../.env[.properties]
   ai:
     model:
-      embedding: none
+      embedding: transformers
+    embedding:
+      transformer:
+        onnx:
+          model-uri: classpath:models/model.onnx
+        tokenizer:
+          uri: classpath:models/tokenizer.json
     openai:
       base-url: https://api.groq.com/openai/v1
       api-key: ${GROQ_API_KEY}
